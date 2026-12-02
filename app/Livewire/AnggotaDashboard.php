@@ -48,13 +48,16 @@ class AnggotaDashboard extends Component
 
         $anggotaModel = auth()->user()?->anggota;
 
+        // Lazy-generate: isi qr_svg sekali saja jika anggota lama belum punya QR.
+        $anggotaModel?->ensureQrSvg();
+
         $this->anggota = $anggotaModel
             ? [
                 'nama' => $anggotaModel->nama_lengkap,
                 'id_anggota' => $anggotaModel->id_anggota,
                 'no_bpjs' => $anggotaModel->no_bpjs ?? '-',
                 'foto' => $anggotaModel->foto_dobok,
-                'qr_code' => $anggotaModel->qr_code,
+                'qr_url' => route('qr-code.show', $anggotaModel),
                 'inisial' => strtoupper(mb_substr($anggotaModel->nama_lengkap, 0, 1)),
                 'status' => $anggotaModel->status_anggota,
             ]
@@ -63,7 +66,7 @@ class AnggotaDashboard extends Component
                 'id_anggota' => '-',
                 'no_bpjs' => '-',
                 'foto' => null,
-                'qr_code' => null,
+                'qr_url' => null,
                 'inisial' => '?',
                 'status' => Anggota::STATUS_AKTIF,
             ];

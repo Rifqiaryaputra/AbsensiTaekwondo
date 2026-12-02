@@ -45,8 +45,8 @@
                 <!-- QR Code & Download -->
                 <div class="shrink-0 flex flex-col items-center gap-2 mt-4 md:mt-0 w-full md:w-40">
                     <div class="bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center shadow-inner w-full transition-colors">
-                        @if ($anggota['qr_code'])
-                            <img src="{{ asset($anggota['qr_code']) }}" alt="QR {{ $anggota['id_anggota'] }}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl">
+                        @if ($anggota['qr_url'])
+                            <img src="{{ $anggota['qr_url'] }}" alt="QR {{ $anggota['id_anggota'] }}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl">
                         @else
                             <span class="material-symbols-outlined text-6xl sm:text-7xl text-gray-800 dark:text-white">qr_code_2</span>
                         @endif

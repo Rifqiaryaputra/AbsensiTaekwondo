@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Anggota;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AnggotaService
@@ -42,6 +44,7 @@ class AnggotaService
     /**
      * Generate QR Code (SVG) berbasis ID Anggota dan simpan di public/qr-codes.
      * Format SVG dipakai agar tidak bergantung pada ekstensi Imagick/GD.
+     * Dipertahankan untuk kompatibilitas kode lama; sumber tampilan utama kini kolom qr_svg.
      *
      * @return string path relatif (mis. qr-codes/TKD22-001.svg)
      */
@@ -57,6 +60,63 @@ class AnggotaService
             ->generate($idAnggota, $dir.DIRECTORY_SEPARATOR.$filename);
 
         return self::QR_DIR.'/'.$filename;
+    }
+
+    /**
+     * Generate string SVG QR Code dengan payload yang sama persis seperti
+     * yang dibaca scanner AbsensiScan: id_anggota (contoh TKD22-001).
+     */
+    public function generateQrSvg(string $idAnggota): string
+    {
+        return (string) QrCode::format('svg')
+            ->size(300)
+            ->margin(1)
+            ->generate($idAnggota);
+    }
+
+    /**
+     * Simpan / pastikan qr_svg tersedia di database.
+     * Jika sudah ada dan $force=false, data lama dipakai tanpa generate ulang.
+     */
+    public function storeQrSvg(Anggota $anggota, bool $force = false): string
+    {
+        if (! $force && filled($anggota->qr_svg)) {
+            return $anggota->qr_svg;
+        }
+
+        $svg = $this->generateQrSvg($anggota->id_anggota);
+
+        // saveQuietly agar proses backfill tidak memicu event model lain.
+        $anggota->forceFill(['qr_svg' => $svg])->saveQuietly();
+
+        return $svg;
+    }
+
+    /**
+     * Lazy-generate QR hanya bila kolom database masih kosong.
+     */
+    public function ensureQrSvg(Anggota $anggota): string
+    {
+        return $this->storeQrSvg($anggota);
+    }
+
+    /**
+     * Data URI siap pakai untuk <img src="..."> tanpa file fisik.
+     */
+    public function qrDataUri(Anggota $anggota): string
+    {
+        return 'data:image/svg+xml;base64,'.base64_encode($this->ensureQrSvg($anggota));
+    }
+
+    /**
+     * Nama file unduhan QR yang rapi dan aman untuk filesystem.
+     */
+    public function qrFilename(Anggota $anggota): string
+    {
+        $nama = preg_replace('/[^A-Za-z0-9]+/', '_', Str::ascii($anggota->nama_lengkap ?? 'Anggota'));
+        $nama = trim((string) $nama, '_') ?: 'Anggota';
+
+        return 'QR_'.$anggota->id_anggota.'_'.$nama.'.svg';
     }
 
     /**
@@ -80,7 +140,7 @@ class AnggotaService
      *
      * @return string|null path relatif atau null jika tidak ada file
      */
-    public function storeFotoDobok(\Illuminate\Http\UploadedFile $file, string $idAnggota): string
+    public function storeFotoDobok(UploadedFile $file, string $idAnggota): string
     {
         $dir = public_path(self::FOTO_DIR);
         File::ensureDirectoryExists($dir);

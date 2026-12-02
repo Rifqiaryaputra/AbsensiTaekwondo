@@ -343,9 +343,9 @@
                     <div class="mt-6 flex flex-col items-center justify-center">
                         <p class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">QR Code Keanggotaan</p>
                         <div class="p-2.5 bg-white border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm mb-3">
-                            <img src="{{ asset($viewed->qr_code) }}" alt="QR {{ $viewed->id_anggota }}" class="w-36 h-36 rounded-xl">
+                            <img src="{{ route('qr-code.show', $viewed) }}" alt="QR {{ $viewed->id_anggota }}" class="w-36 h-36 rounded-xl">
                         </div>
-                        <a href="{{ asset($viewed->qr_code) }}" download="QR_{{ $viewed->id_anggota }}.svg" class="flex items-center gap-1.5 px-4 py-2 bg-brand-light dark:bg-brand-blue/20 text-brand-blue dark:text-brand-light rounded-xl font-semibold text-xs hover:bg-blue-100 dark:hover:bg-brand-blue/30 transition-colors">
+                        <a href="{{ route('qr-code.download', $viewed) }}" class="flex items-center gap-1.5 px-4 py-2 bg-brand-light dark:bg-brand-blue/20 text-brand-blue dark:text-brand-light rounded-xl font-semibold text-xs hover:bg-blue-100 dark:hover:bg-brand-blue/30 transition-colors">
                             <span class="material-symbols-outlined text-[18px]">download</span>
                             Download QR
                         </a>

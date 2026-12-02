@@ -30,6 +30,10 @@ Route::get('/storage/bukti-izin/{filename}', [BuktiIzinController::class, 'show'
     ->name('storage.bukti-izin.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    // QR Code dirender langsung dari kolom qr_svg di database (tanpa file public/qr-codes).
+    Route::get('/qr-code/{anggota}', [AnggotaDashboardController::class, 'showQr'])->name('qr-code.show');
+    Route::get('/qr-code/{anggota}/download', [AnggotaDashboardController::class, 'downloadMemberQr'])->name('qr-code.download');
+
     // Admin & Petugas
     Route::middleware('role:admin,petugas')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
