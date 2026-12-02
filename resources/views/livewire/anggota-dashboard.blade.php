@@ -141,14 +141,15 @@
                 <!-- Action Buttons Container -->
                 <div class="flex flex-col sm:flex-row w-full sm:w-auto gap-2">
                     <!-- Tombol Export -->
-                    <button type="button" onclick="exportTableToExcel('tabel-presensi', 'Riwayat_Presensi')" class="flex items-center justify-center px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-full shadow-sm hover:bg-gray-50 hover:text-gray-900 transition-colors w-full sm:w-auto">
+                    <button type="button" wire:click="exportPdf" wire:loading.attr="disabled" wire:target="exportPdf" class="flex items-center justify-center px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-full shadow-sm hover:bg-gray-50 hover:text-gray-900 transition-colors w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                        Export Absen
+                        <span wire:loading.remove wire:target="exportPdf">Export PDF</span>
+                        <span wire:loading wire:target="exportPdf">Menyiapkan...</span>
                     </button>
 
                     <!-- Dropdown Filter -->
                     <div class="relative shrink-0 w-full sm:w-auto min-w-[140px]">
-                        <select x-model="bulan" class="appearance-none bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm rounded-xl focus:outline-none focus:ring-4 focus:ring-brand-light dark:focus:ring-brand-blue/20 focus:border-brand-blue block w-full pl-4 pr-10 py-2.5 md:py-2 font-medium cursor-pointer transition-all">
+                        <select x-model="bulan" @change="$wire.set('bulanTerpilih', $event.target.value)" class="appearance-none bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm rounded-xl focus:outline-none focus:ring-4 focus:ring-brand-light dark:focus:ring-brand-blue/20 focus:border-brand-blue block w-full pl-4 pr-10 py-2.5 md:py-2 font-medium cursor-pointer transition-all">
                             @forelse ($bulanList as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @empty
@@ -200,26 +201,6 @@
     </div>
 
     @push('scripts')
-        <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-        <script>
-            function exportTableToExcel(tableID, filename = '') {
-                var table = document.getElementById(tableID);
-                var dataCells = table ? table.querySelectorAll('tbody td[data-presensi]') : [];
-
-                if (!table || dataCells.length === 0) {
-                    alert('Tidak ada data untuk diekspor.');
-                    return;
-                }
-
-                var wb = XLSX.utils.table_to_book(table, { sheet: 'Riwayat' });
-
-                var d = new Date();
-                var dateString = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-                filename = filename ? filename + '.xlsx' : dateString + '-presensi.xlsx';
-
-                XLSX.writeFile(wb, filename);
-            }
-        </script>
         <script>
             function anggotaApp(riwayat, bulan) {
                 return {

@@ -6,7 +6,11 @@ use App\Models\Absensi;
 use App\Models\Anggota;
 use App\Models\HariLibur;
 use App\Models\Jadwal;
+use App\Models\PengaturanProfil;
+use App\Services\JadwalService;
+use Dompdf\Dompdf;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 class AnggotaDashboard extends Component
@@ -188,6 +192,77 @@ class AnggotaDashboard extends Component
         }
 
         return [$statistik, array_slice($riwayat, 0, 10), $bulanList];
+    }
+
+    /**
+     * Export rekap presensi anggota bulan terpilih sebagai PDF resmi.
+     */
+    public function exportPdf()
+    {
+        $anggota = auth()->user()?->anggota;
+
+        abort_unless($anggota, 404);
+
+        $anggota->loadMissing(['fakultas', 'programStudi']);
+
+        $bulan = $this->bulanTerpilih;
+
+        if (! preg_match('/^\d{2}-\d{4}$/', $bulan)) {
+            $bulan = Carbon::now(JadwalService::TIMEZONE)->format('m-Y');
+        }
+
+        try {
+            $periode = Carbon::createFromFormat('!m-Y', $bulan, JadwalService::TIMEZONE);
+        } catch (\Throwable) {
+            $periode = Carbon::now(JadwalService::TIMEZONE)->startOfMonth();
+        }
+
+        $periode->locale('id');
+
+        $start = $periode->copy()->startOfMonth()->toDateString();
+        $end = $periode->copy()->endOfMonth()->toDateString();
+
+        $absensi = Absensi::query()
+            ->where('anggota_id', $anggota->id)
+            ->whereBetween('tanggal', [$start, $end])
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $ringkasan = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'alfa' => 0];
+
+        foreach ($absensi as $item) {
+            if (array_key_exists($item->status, $ringkasan)) {
+                $ringkasan[$item->status]++;
+            }
+        }
+
+        $settings = PengaturanProfil::instance();
+        $periodeLabel = $periode->translatedFormat('F Y');
+
+        $html = view('pdf.rekap-presensi-anggota', [
+            'anggota' => $anggota,
+            'absensi' => $absensi,
+            'ringkasan' => $ringkasan,
+            'settings' => $settings,
+            'periode' => $periode,
+            'periodeLabel' => $periodeLabel,
+        ])->render();
+
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $output = $dompdf->output();
+
+        $namaFile = trim(preg_replace('/[^A-Za-z0-9]+/', '_', Str::ascii($anggota->nama_lengkap ?? 'Anggota')), '_') ?: 'Anggota';
+        $bulanFile = $periode->translatedFormat('F_Y');
+        $filename = "{$namaFile}_rekapAbsen_{$bulanFile}.pdf";
+
+        return response()->streamDownload(function () use ($output) {
+            echo $output;
+        }, $filename, ['Content-Type' => 'application/pdf']);
     }
 
     public function render()
