@@ -54,7 +54,38 @@ class JadwalService
         $mulai = Carbon::parse($tanggal.' '.$jadwal->jam_start, self::TIMEZONE);
         $selesai = Carbon::parse($tanggal.' '.$jadwal->jam_close, self::TIMEZONE);
 
+        // Jadwal melewati tengah malam: jam_close dianggap berada di hari berikutnya.
+        // Tanpa ini Carbon::between() menukar batas dan membuat jadwal malam
+        // dianggap aktif pada jam yang salah.
+        if ($selesai->lessThanOrEqualTo($mulai)) {
+            $selesai->addDay();
+        }
+
         return [$mulai, $selesai];
+    }
+
+    /**
+     * Apakah sesi jadwal sudah ditutup pada tanggal dari waktu yang diberikan.
+     *
+     * Flag is_closed bersifat per sesi/tanggal, bukan permanen. Tanpa cek tanggal,
+     * satu kali "Tutup Absen" akan membuat jadwal mingguan tertutup selamanya.
+     */
+    public function isSesiDitutup(Jadwal $jadwal, ?Carbon $now = null): bool
+    {
+        if (! $jadwal->is_closed) {
+            return false;
+        }
+
+        $now = $this->waktuSekarang($now);
+
+        // Baris lama mungkin belum punya closed_at; pakai updated_at sebagai fallback.
+        $closedAt = $jadwal->closed_at ?? $jadwal->updated_at;
+
+        if (! $closedAt) {
+            return true;
+        }
+
+        return $this->waktuSekarang($closedAt)->toDateString() === $now->toDateString();
     }
 
     /**
@@ -67,10 +98,13 @@ class JadwalService
 
         return Jadwal::query()
             ->where('hari', $this->hariNama($now))
-            ->where('is_closed', false)
             ->orderBy('jam_start')
             ->get()
             ->first(function (Jadwal $jadwal) use ($now) {
+                if ($this->isSesiDitutup($jadwal, $now)) {
+                    return false;
+                }
+
                 [$mulai, $selesai] = $this->rentangJam($jadwal, $now);
 
                 return $now->betweenIncluded($mulai, $selesai);
@@ -142,7 +176,7 @@ class JadwalService
         [$mulai, $selesai] = $this->rentangJam($jadwal, $now);
         $infoJadwal = "Jadwal: {$mulai->format('H:i')} - {$selesai->format('H:i')} WIB";
 
-        if ($jadwal->is_closed) {
+        if ($this->isSesiDitutup($jadwal, $now)) {
             return "Bukan jam absen. Sesi latihan hari ini sudah ditutup. {$infoJadwal} (Jam sistem: {$jamSistem}).";
         }
 

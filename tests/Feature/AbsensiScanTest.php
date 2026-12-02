@@ -164,6 +164,8 @@ class AbsensiScanTest extends TestCase
         $component = Livewire::test(AbsensiScan::class);
         $component->assertSet('jadwalId', null);
         $component->assertSee('Jadwal hari ini');
+        $component->assertSee('Waktu sistem:');
+        $component->assertSee('Refresh Status');
         $this->assertContains($component->instance()->jadwalHariIniStatus, ['belum dibuka', 'sudah ditutup']);
     }
 
@@ -179,5 +181,47 @@ class AbsensiScanTest extends TestCase
         $component->call('refreshJadwal');
         $component->assertSet('jadwalId', $jadwal->id);
         $component->assertNotSet('jadwalInfo', null);
+    }
+
+    public function test_status_uses_server_clock_and_stale_closed_flag_does_not_block_next_session(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-02 18:47:00', JadwalService::TIMEZONE));
+
+        try {
+            $this->actingAs(User::factory()->create(['role' => User::ROLE_PETUGAS]));
+
+            $jadwal = Jadwal::create([
+                'hari' => 'Rabu',
+                'jam_start' => '18:15:00',
+                'jam_close' => '18:50:00',
+            ]);
+
+            $component = Livewire::test(AbsensiScan::class);
+            $component->assertSet('jadwalId', $jadwal->id);
+            $component->assertSet('waktuSistem', '18:47:00');
+
+            // Ditutup minggu lalu: sesi hari ini harus tetap terbuka.
+            $jadwal->update([
+                'is_closed' => true,
+                'closed_at' => Carbon::parse('2026-11-25 18:50:00', JadwalService::TIMEZONE),
+            ]);
+            $component->call('refreshJadwal');
+            $component->assertSet('jadwalId', $jadwal->id);
+
+            // Ditutup manual hari ini: bukan "sudah ditutup", karena jam_close belum lewat.
+            $jadwal->update([
+                'closed_at' => Carbon::parse('2026-12-02 18:40:00', JadwalService::TIMEZONE),
+            ]);
+            $component->call('refreshJadwal');
+            $component->assertSet('jadwalId', null);
+            $component->assertSet('jadwalHariIniStatus', 'ditutup manual');
+
+            // Baru setelah jam_close lewat status menjadi "sudah ditutup".
+            Carbon::setTestNow(Carbon::parse('2026-12-02 18:51:00', JadwalService::TIMEZONE));
+            $component->call('refreshJadwal');
+            $component->assertSet('jadwalHariIniStatus', 'sudah ditutup');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

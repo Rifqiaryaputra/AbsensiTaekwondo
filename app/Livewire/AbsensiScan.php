@@ -21,6 +21,8 @@ class AbsensiScan extends Component
 
     public ?string $batasTutup = null;
 
+    public string $waktuSistem = '';
+
     public ?int $jadwalId = null;
 
     public ?string $jadwalHariIniInfo = null;
@@ -55,6 +57,7 @@ class AbsensiScan extends Component
     public function refreshJadwal(JadwalService $jadwalService): void
     {
         $now = $jadwalService->waktuSekarang();
+        $this->waktuSistem = $now->format('H:i:s');
         $user = auth()->user();
         $holiday = HariLibur::query()->whereDate('tanggal', $now->toDateString())->first();
 
@@ -134,7 +137,19 @@ class AbsensiScan extends Component
             [$mulaiHariIni, $selesaiHariIni] = $jadwalService->rentangJam($jadwalHariIni, $now);
 
             $this->jadwalHariIniInfo = "{$jadwalHariIni->hari} ({$mulaiHariIni->format('H:i')} - {$selesaiHariIni->format('H:i')} WIB)";
-            $this->jadwalHariIniStatus = $now->lessThan($mulaiHariIni) ? 'belum dibuka' : 'sudah ditutup';
+
+            // Status label murni berdasarkan jam server. Jangan pakai "tidak ada jadwal aktif"
+            // sebagai penanda tutup, karena flag is_closed / sesi manual punya arti berbeda.
+            if ($now->lessThan($mulaiHariIni)) {
+                $this->jadwalHariIniStatus = 'belum dibuka';
+            } elseif ($now->greaterThan($selesaiHariIni)) {
+                $this->jadwalHariIniStatus = 'sudah ditutup';
+            } elseif ($jadwalService->isSesiDitutup($jadwalHariIni, $now)) {
+                $this->jadwalHariIniStatus = 'ditutup manual';
+            } else {
+                $this->jadwalHariIniStatus = 'sedang berlangsung';
+            }
+
             $this->sesiTanggal = $now->toDateString();
         } else {
             $this->jadwalHariIniInfo = null;

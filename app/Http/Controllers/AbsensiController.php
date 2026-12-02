@@ -24,8 +24,8 @@ class AbsensiController extends Controller
     {
         $jadwal = Jadwal::findOrFail($id);
 
-        if ($jadwal->is_closed) {
-            return back()->with('error', 'Sesi absensi jadwal ini sudah ditutup.');
+        if ($jadwalService->isSesiDitutup($jadwal)) {
+            return back()->with('error', 'Sesi absensi jadwal ini sudah ditutup hari ini.');
         }
 
         if ($jadwalService->isHariLibur($jadwalService->waktuSekarang())) {

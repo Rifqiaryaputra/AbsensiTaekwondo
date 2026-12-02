@@ -70,18 +70,26 @@
                     </div>
                 </div>
             @else
-                <div class="bg-yellow-50 dark:bg-yellow-900/20 rounded-2xl md:rounded-3xl p-4 md:p-5 flex items-center gap-4 border border-yellow-100 dark:border-yellow-900/30 transition-colors duration-300">
+                <div class="bg-yellow-50 dark:bg-yellow-900/20 rounded-2xl md:rounded-3xl p-4 md:p-5 flex flex-wrap items-center gap-4 border border-yellow-100 dark:border-yellow-900/30 transition-colors duration-300">
                     <div class="w-10 h-10 rounded-full bg-white dark:bg-gray-800 flex items-center justify-center text-yellow-600 dark:text-yellow-400 shrink-0 shadow-sm">
                         <span class="material-symbols-outlined">event_busy</span>
                     </div>
-                    @if ($jadwalHariIniInfo)
-                        <div>
+                    <div class="flex-1 min-w-[220px]">
+                        @if ($jadwalHariIniInfo)
                             <p class="font-semibold text-sm text-yellow-700 dark:text-yellow-400">Jadwal hari ini: {{ $jadwalHariIniInfo }} <span class="capitalize">({{ $jadwalHariIniStatus }})</span></p>
                             <p class="text-xs text-yellow-600/80 dark:text-yellow-300 font-medium mt-1">Absensi hanya dibuka pada rentang jam jadwal. Halaman akan aktif otomatis saat jam mulai.</p>
-                        </div>
-                    @else
-                        <p class="font-semibold text-sm text-yellow-700 dark:text-yellow-400">Tidak ada jadwal latihan hari ini.</p>
-                    @endif
+                        @else
+                            <p class="font-semibold text-sm text-yellow-700 dark:text-yellow-400">Tidak ada jadwal latihan hari ini.</p>
+                        @endif
+                        <p class="text-xs text-yellow-700/80 dark:text-yellow-300 font-semibold mt-1">
+                            Waktu sistem: <span class="font-mono tabular-nums">{{ $waktuSistem ?: '--:--:--' }} WIB</span>
+                        </p>
+                    </div>
+                    <button type="button" wire:click="refreshJadwal" wire:loading.attr="disabled" wire:target="refreshJadwal"
+                        class="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-yellow-300 dark:border-yellow-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-xs font-bold text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40 disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+                        <span class="material-symbols-outlined text-[18px]">refresh</span>
+                        Refresh Status
+                    </button>
                 </div>
             @endif
 

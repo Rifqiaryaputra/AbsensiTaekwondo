@@ -19,12 +19,14 @@ class Jadwal extends Model
         'jam_start',
         'jam_close',
         'is_closed',
+        'closed_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_closed' => 'boolean',
+            'closed_at' => 'datetime',
         ];
     }
 

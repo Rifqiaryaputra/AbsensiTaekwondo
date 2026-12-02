@@ -32,7 +32,7 @@ class TutupSesiAbsen implements ShouldQueue
 
         $jadwal = Jadwal::find($this->jadwalId);
 
-        if (! $jadwal || $jadwal->is_closed) {
+        if (! $jadwal || $jadwalService->isSesiDitutup($jadwal, $now)) {
             return;
         }
 
@@ -66,6 +66,6 @@ class TutupSesiAbsen implements ShouldQueue
             Absensi::insertOrIgnore($records);
         }
 
-        $jadwal->update(['is_closed' => true]);
+        $jadwal->update(['is_closed' => true, 'closed_at' => $now]);
     }
 }
